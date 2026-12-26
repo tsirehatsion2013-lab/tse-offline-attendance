@@ -51,6 +51,7 @@ footer{text-align:center;color:#718096;font-size:12px;padding:20px}
 <div class="card">
 <h2>System Status</h2>
 <div id="connection" class="status">Checking connection...</div>
+<div id="systemControlStatus" class="status">Checking attendance system status...</div>
 <div id="memberStatus" class="status">Loading members...</div>
 <div id="syncStatus" class="status">Checking records...</div>
 </div>
@@ -146,7 +147,7 @@ var PROGRAMS=['መዝሙር ጥናት','ጸሎት መርሐ ግብር','የት�
 var members=[],records=[],selectedRecords=[],reportRecords=[];
 try{members=JSON.parse(localStorage.getItem('tse_members')||'[]')}catch(e){members=[]}
 try{records=JSON.parse(localStorage.getItem('tse_records')||'[]')}catch(e){records=[]}
-var scanner=null,scannerRunning=false,scanBusy=false,torchOn=false;
+var scanner=null,scannerRunning=false,scanBusy=false,torchOn=false;\nvar tseSystemState='OPEN',tseSystemStateCheckedAt=0;
 var viewYear,viewMonth,selectedYear,selectedMonth,selectedDay;
 
 function saveLocal(){localStorage.setItem('tse_records',JSON.stringify(records))}
@@ -225,7 +226,20 @@ async function loadMembers(){
  }catch(e){b.textContent='Member loading failed: '+e.message;b.className='status bad'}
 }
 function updateConnection(){var b=document.getElementById('connection');b.textContent=navigator.onLine?'Internet: Online':'Internet: Offline. Records saved on this device.';b.className=navigator.onLine?'status good':'status bad'}
-window.addEventListener('online',function(){updateConnection();loadMembers().then(function(){syncPending();loadSelectedRecords()})});
+async function refreshSystemState(force){
+ if(!navigator.onLine)return tseSystemState;
+ if(!force&&Date.now()-tseSystemStateCheckedAt<15000)return tseSystemState;
+ var box=document.getElementById('systemControlStatus');
+ try{
+  var r=await jsonp({action:'system_state',key:ACCESS_KEY});
+  if(!r||!r.success)throw new Error(r&&r.message||'System status unavailable');
+  tseSystemState=String(r.status||'OPEN');tseSystemStateCheckedAt=Date.now();
+  box.textContent=tseSystemState==='OPEN'?'Attendance system: OPEN':'Attendance system: CLOSED — '+(r.reason||'New attendance is disabled.');
+  box.className=tseSystemState==='OPEN'?'status good':'status bad';
+ }catch(e){box.textContent='Attendance system status unavailable: '+e.message;box.className='status bad'}
+ return tseSystemState;
+}
+window.addEventListener('online',function(){updateConnection();refreshSystemState(true);loadMembers().then(function(){syncPending();loadSelectedRecords()})});
 window.addEventListener('offline',updateConnection);
 function normalizeId(v){var s=String(v==null?'':v).replace(/[\u200B-\u200D\uFEFF]/g,'').trim();return /^\d+$/.test(s)?String(Number(s)):s}
 function findMember(id){var wanted=normalizeId(id);return members.find(function(m){return normalizeId(m.id)===wanted})||null}
@@ -240,6 +254,7 @@ function normalizeEthKey(v){
 function deviceModel(){var ua=navigator.userAgent||'';var m=ua.match(/;\s*([^;()]+)\s+Build\//i);return m?m[1].trim():(/Android/i.test(ua)?'Android device':/iPhone/i.test(ua)?'iPhone':'Unknown device')}
 function showMessage(msg,ok){var b=document.getElementById('scanMessage');b.textContent=msg;b.className=ok?'status good':'status bad'}
 async function registerMember(member){
+ if(navigator.onLine){var state=await refreshSystemState(true);if(state!=='OPEN'){showMessage('ሲስተሙ ተዘግቷል። አዲስ መገኘት መመዝገብ አይቻልም።',false);return}}
  var program=selectedProgram(),subprogram=selectedSubprogram();
  if(!program||!subprogram){showMessage('ዋና እና ንዑስ መርሐ ግብር ይምረጡ።',false);return}
  var eth=todayEth(),dateKey=ethKey(eth.year,eth.month,eth.day);
@@ -388,7 +403,7 @@ function downloadReportCSV(){if(!reportRecords.length){alert('Generate a report 
 function registerServiceWorker(){if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(function(e){console.log('Service Worker:',e)})}
 var initial=todayEth();viewYear=selectedYear=initial.year;viewMonth=selectedMonth=initial.month;selectedDay=initial.day;
 updateConnection();showMemberStatus();updateSubprogramOptions();renderCalendar();displaySelectedDate();renderSelectedRecords();registerServiceWorker();
-loadMembers().then(function(){syncPending()});loadSelectedRecords();
+refreshSystemState(true);loadMembers().then(function(){syncPending()});loadSelectedRecords();
 </script>
 </body>
 </html>
