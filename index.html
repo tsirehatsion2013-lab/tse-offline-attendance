@@ -147,7 +147,8 @@ var PROGRAMS=['መዝሙር ጥናት','ጸሎት መርሐ ግብር','የት�
 var members=[],records=[],selectedRecords=[],reportRecords=[];
 try{members=JSON.parse(localStorage.getItem('tse_members')||'[]')}catch(e){members=[]}
 try{records=JSON.parse(localStorage.getItem('tse_records')||'[]')}catch(e){records=[]}
-var scanner=null,scannerRunning=false,scanBusy=false,torchOn=false;\nvar tseSystemState='OPEN',tseSystemStateCheckedAt=0;
+var scanner=null,scannerRunning=false,scanBusy=false,torchOn=false;
+var tseSystemState=localStorage.getItem('tse_system_state')||'UNKNOWN',tseSystemStateCheckedAt=Number(localStorage.getItem('tse_system_state_checked_at')||0);
 var viewYear,viewMonth,selectedYear,selectedMonth,selectedDay;
 
 function saveLocal(){localStorage.setItem('tse_records',JSON.stringify(records))}
@@ -233,10 +234,10 @@ async function refreshSystemState(force){
  try{
   var r=await jsonp({action:'system_state',key:ACCESS_KEY});
   if(!r||!r.success)throw new Error(r&&r.message||'System status unavailable');
-  tseSystemState=String(r.status||'OPEN');tseSystemStateCheckedAt=Date.now();
+  tseSystemState=String(r.status||'UNKNOWN');tseSystemStateCheckedAt=Date.now();localStorage.setItem('tse_system_state',tseSystemState);localStorage.setItem('tse_system_state_checked_at',String(tseSystemStateCheckedAt));
   box.textContent=tseSystemState==='OPEN'?'Attendance system: OPEN':'Attendance system: CLOSED — '+(r.reason||'New attendance is disabled.');
   box.className=tseSystemState==='OPEN'?'status good':'status bad';
- }catch(e){box.textContent='Attendance system status unavailable: '+e.message;box.className='status bad'}
+ }catch(e){tseSystemState='UNKNOWN';box.textContent='Attendance system status unavailable: '+e.message;box.className='status bad'}
  return tseSystemState;
 }
 window.addEventListener('online',function(){updateConnection();refreshSystemState(true);loadMembers().then(function(){syncPending();loadSelectedRecords()})});
@@ -254,7 +255,7 @@ function normalizeEthKey(v){
 function deviceModel(){var ua=navigator.userAgent||'';var m=ua.match(/;\s*([^;()]+)\s+Build\//i);return m?m[1].trim():(/Android/i.test(ua)?'Android device':/iPhone/i.test(ua)?'iPhone':'Unknown device')}
 function showMessage(msg,ok){var b=document.getElementById('scanMessage');b.textContent=msg;b.className=ok?'status good':'status bad'}
 async function registerMember(member){
- if(navigator.onLine){var state=await refreshSystemState(true);if(state!=='OPEN'){showMessage('ሲስተሙ ተዘግቷል። አዲስ መገኘት መመዝገብ አይቻልም።',false);return}}
+ var state=await refreshSystemState(true);if(state==='CLOSED'||(navigator.onLine&&state!=='OPEN')){showMessage(state==='CLOSED'?'ሲስተሙ ተዘግቷል። አዲስ መገኘት መመዝገብ አይቻልም።':'የሲስተሙን ሁኔታ ማረጋገጥ አልተቻለም። እባክዎ ኢንተርኔትን ያረጋግጡ።',false);return}
  var program=selectedProgram(),subprogram=selectedSubprogram();
  if(!program||!subprogram){showMessage('ዋና እና ንዑስ መርሐ ግብር ይምረጡ።',false);return}
  var eth=todayEth(),dateKey=ethKey(eth.year,eth.month,eth.day);
