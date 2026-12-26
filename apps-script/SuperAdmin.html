@@ -1,44 +1,72 @@
-TSE Super Admin
-ጽርሐ ጽዮን — TSE Smart Attendance
-Super Admin Control Panel
-የአስተዳዳሪ መግቢያ
-UsernamePasswordግባ
-ውጣ
-...
-የመክፈቻ/መዝጊያ ምክንያትየሲስተሙን ሁኔታ ቀይር
-የመገኘት መመዝገቢያ
-የአባል መለያ (ID)
-ፕሮግራም
-ንዑስ ፕሮግራም
-መገኘት መዝግብ
-የAdmin መለያዎች
-ሙሉ ስም
-Username
-Password (ቢያንስ 12 ቁምፊ)
-ስልክ (አማራጭ)
-የሚመደቡ ፕሮግራሞች
-Admin ፍጠር
-ስም / Username
-ፈቃድ
-ሁኔታ
-እርምጃ
-የመገኘት መዝገቦች
-የዛሬ መዝገቦች: —
-ፕሮግራምሁሉም
-ንዑስ ፕሮግራምሁሉም
-ከቀን (YYYY-MM-DD)
-እስከ ቀን
-ፍለጋ (ID / ስም)
-ፈልግCSV አውርድ
-ID
-ስም
-ቀን / ሰዓት
-ፕሮግራም
-ያስመዘገበው
-የእንቅስቃሴ ታሪክ
-አድስ
-ጊዜ
-ተጠቃሚ
-ድርጊት
-ውጤት
-ምክንያት / ዝርዝር
+<!DOCTYPE html>
+<html lang="am"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TSE Smart Attendance — Admin</title>
+<style>
+:root{--navy:#101d3a;--blue:#1d3765;--gold:#c9a45c;--bg:#f2f4f8;--line:#d9e0e9;--red:#a52b35;--green:#176b48}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#17233a;font:14px Arial,'Noto Sans Ethiopic',sans-serif}
+header{background:var(--navy);color:#fff;padding:18px;border-bottom:4px solid var(--gold)}header h1{font-size:20px;margin:0}header p{margin:6px 0 0;color:#dce4f1}
+main{max-width:1150px;margin:20px auto;padding:0 12px}.panel{background:white;border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 14px;box-shadow:0 2px 10px #0000000a}
+.hidden{display:none!important}h2{font-size:17px;color:var(--navy);margin:0 0 12px}label{display:block;margin:9px 0 5px;font-weight:bold;font-size:13px}
+input,select,button{font:inherit}input,select{width:100%;padding:10px;border:1px solid #cbd4e0;border-radius:7px;background:#fff}
+button{padding:10px 14px;border:0;border-radius:7px;background:var(--blue);color:#fff;font-weight:bold;margin:5px 4px 0 0;cursor:pointer}
+button.light{background:#e9eef5;color:var(--navy)}button.danger{background:var(--red)}button.gold{background:#98732f}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:7px;margin:8px 0}.checks label{font-weight:normal;display:flex;align-items:center;gap:7px}.checks input{width:auto}
+.msg{padding:10px;background:#edf2fa;border-radius:7px;margin-top:10px;white-space:pre-wrap}.msg.err{background:#fbeaec;color:#8e202b}.msg.ok{background:#e7f4ec;color:#176b48}
+.status{display:inline-block;padding:6px 10px;border-radius:20px;background:#e7f4ec;color:var(--green);font-weight:bold}.status.closed{background:#fae9e9;color:var(--red)}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}th{background:#f1f4f8;color:var(--navy)}
+@media(max-width:550px){.panel{padding:12px}header{padding:14px}}
+</style></head><body>
+<header><h1>ጽርሐ ጽዮን — TSE Smart Attendance</h1><p>Super Admin / Admin Control Panel</p></header>
+<main>
+<section id="login" class="panel" style="max-width:430px;margin:35px auto"><h2>የአስተዳዳሪ መግቢያ</h2>
+<label>Username</label><input id="username" autocomplete="username"><label>Password</label><input id="password" type="password" autocomplete="current-password">
+<button onclick="login()">ግባ</button><div id="loginMsg" class="msg hidden"></div></section>
+<section id="app" class="hidden">
+<div class="panel"><button class="light" style="float:right" onclick="logout()">ውጣ</button><b id="who"></b> <span id="role"></span><div id="scope" class="msg"></div>
+<p><span id="sysStatus" class="status">...</span> <span id="sysMeta"></span></p>
+<div id="sysControls" class="hidden"><label>የመዝጊያ/መክፈቻ ምክንያት</label><input id="sysReason"><button class="gold" onclick="toggleSystem()">የሲስተሙን ሁኔታ ቀይር</button></div></div>
+<div class="panel"><h2>የመገኘት መመዝገቢያ</h2><div class="grid"><div><label>የአባል ID</label><input id="memberId" inputmode="numeric"></div><div><label>ፕሮግራም</label><select id="program" onchange="fillSubs()"></select></div><div><label>ንዑስ ፕሮግራም</label><select id="subprogram"></select></div></div><button onclick="addAttendance()">መገኘት መዝግብ</button><div id="attMsg" class="msg hidden"></div></div>
+<div id="adminPanel" class="panel hidden"><h2>የAdmin መለያዎች</h2><div class="grid"><div><label>ሙሉ ስም</label><input id="aName"></div><div><label>Username</label><input id="aUser"></div><div><label>Password (12+)</label><input id="aPass" type="password"></div><div><label>ስልክ (አማራጭ)</label><input id="aPhone"></div></div><label>የሚመደቡ ፕሮግራሞች</label><div id="assignments" class="checks"></div><button onclick="createAdmin()">Admin ፍጠር</button><div id="adminMsg" class="msg hidden"></div><div class="scroll"><table><thead><tr><th>ስም / Username</th><th>ፈቃድ</th><th>ሁኔታ</th><th>የተፈጠረበት</th><th>የመጨረሻ መግቢያ</th><th>እርምጃ</th></tr></thead><tbody id="adminsBody"></tbody></table></div></div>
+<div class="panel"><h2>የመገኘት መዝገቦች</h2><div class="grid"><div><label>ከቀን (YYYY-MM-DD)</label><input id="dateFrom" placeholder="2026-01-01"></div><div><label>እስከ ቀን</label><input id="dateTo" placeholder="2026-12-31"></div><div><label>ID / ስም</label><input id="query"></div><div><label>ያስመዘገበው Admin</label><input id="filterAdmin"></div><div><label>ፕሮግራም</label><select id="filterProgram" onchange="fillFilterSubs()"></select></div><div><label>ንዑስ ፕሮግራም</label><select id="filterSubprogram"></select></div></div><button onclick="loadRecords()">ፈልግ</button><button class="light" onclick="exportRecordsCsv()">CSV አውርድ</button><span id="recordCount"></span><div id="todayCount" class="msg"></div><div class="scroll"><table><thead><tr><th>ID</th><th>ስም</th><th>ቀን / ሰዓት</th><th>ፕሮግራም</th><th>ያስመዘገበው</th><th>እርምጃ</th></tr></thead><tbody id="recordsBody"></tbody></table></div></div>
+<div id="auditPanel" class="panel hidden"><h2>የእንቅስቃሴ ታሪክ</h2><button class="light" onclick="loadAudit()">አድስ</button><div class="scroll"><table><thead><tr><th>ጊዜ</th><th>ተጠቃሚ</th><th>ድርጊት</th><th>ውጤት</th><th>ምክንያት / ዝርዝር</th></tr></thead><tbody id="auditBody"></tbody></table></div></div>
+</section></main>
+<script>
+const defs=[
+ {program:'መዝሙር ጥናት',subprograms:['ዝማሬ','ወረብ']},
+ {program:'ጸሎት መርሐ ግብር',subprograms:['መደበኛ ጸሎት']},
+ {program:'የትምህርት መርሐ ግብር',subprograms:Array.from({length:12},(_,i)=>(i+1)+'ኛ ክፍል')},
+ {program:'ሌላ መርሐ ግብር',subprograms:['መደበኛ']}
+];
+let token='',profile=null,allowed=[];
+const $=id=>document.getElementById(id);
+function call(action,data={}){return new Promise((resolve,reject)=>{const r=google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);if(action==='sa_login')r.tseSaUiLogin(data);else r.tseSaUiAction(token,action,data)})}
+function msg(id,text,ok=false){$(id).textContent=text;$(id).className='msg '+(ok?'ok':'err');$(id).classList.remove('hidden')}
+async function login(){try{const r=await call('sa_login',{username:$('username').value.trim(),password:$('password').value});if(!r.success)throw Error(r.message);token=r.token;profile=r.profile;start()}catch(e){msg('loginMsg',e.message||String(e))}}
+async function start(){
+ $('login').classList.add('hidden');$('app').classList.remove('hidden');$('who').textContent=profile.name+' ('+profile.username+')';$('role').textContent=profile.role==='SUPER_ADMIN'?'Super Admin':'Admin';
+ $('scope').textContent=profile.role==='SUPER_ADMIN'?'ሁሉንም ፕሮግራሞች ያያሉ':'የተመደቡትን ፕሮግራሞች ብቻ ያያሉ';
+ const superOnly=profile.role==='SUPER_ADMIN';$('sysControls').classList.toggle('hidden',!superOnly);$('adminPanel').classList.toggle('hidden',!superOnly);$('auditPanel').classList.toggle('hidden',!superOnly);
+ allowed=superOnly?defs:defs.map(d=>({program:d.program,subprograms:d.subprograms.filter(s=>(profile.assignments||[]).some(a=>a.program===d.program&&a.subprograms.includes(s)))})).filter(d=>d.subprograms.length);
+ $('program').innerHTML='';allowed.forEach(d=>addOption($('program'),d.program,d.program));fillSubs();buildFilters();
+ if(superOnly){buildAssignments();await loadAdmins();await loadAudit()}await refreshState();await loadRecords()
+}
+function addOption(sel,value,label){const o=document.createElement('option');o.value=value;o.textContent=label;sel.append(o)}
+function fillSubs(){const d=allowed.find(x=>x.program===$('program').value);$('subprogram').innerHTML='';(d?d.subprograms:[]).forEach(s=>addOption($('subprogram'),s,s))}
+async function addAttendance(){try{const r=await call('sa_attendance_save',{member_id:$('memberId').value.trim(),program:$('program').value,subprogram:$('subprogram').value});if(!r.success)throw Error(r.message);msg('attMsg','ተመዝግቧል: '+r.record.name,true);$('memberId').value='';await loadRecords()}catch(e){msg('attMsg',e.message||String(e))}}
+function buildAssignments(){$('assignments').innerHTML='';defs.forEach(d=>d.subprograms.forEach(s=>{const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=JSON.stringify({program:d.program,subprogram:s});l.append(c,document.createTextNode(d.program+' — '+s));$('assignments').append(l)}))}
+function selectedAssignments(){const map={};$('assignments').querySelectorAll('input:checked').forEach(c=>{const x=JSON.parse(c.value);(map[x.program]??=[]).push(x.subprogram)});return Object.keys(map).map(program=>({program,subprograms:map[program]}))}
+async function createAdmin(){try{const r=await call('sa_admin_create',{name:$('aName').value.trim(),username:$('aUser').value.trim(),password:$('aPass').value,phone:$('aPhone').value.trim(),assignments:selectedAssignments()});if(!r.success)throw Error(r.message);msg('adminMsg','Admin በተሳካ ሁኔታ ተፈጥሯል።',true);['aName','aUser','aPass','aPhone'].forEach(x=>$(x).value='');buildAssignments();await loadAdmins()}catch(e){msg('adminMsg',e.message||String(e))}}
+async function loadAdmins(){const r=await call('sa_admin_list');if(!r.success)throw Error(r.message);$('adminsBody').innerHTML='';(r.admins||[]).forEach(a=>{const tr=document.createElement('tr');[a.name+' / '+a.username,a.assignments.map(x=>x.program+': '+x.subprograms.join(', ')).join(' | '),a.status,a.createdAt||'—',a.lastLogin||'—'].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});const td=document.createElement('td'),edit=document.createElement('button'),toggle=document.createElement('button');edit.className='light';edit.textContent='አስተካክል';edit.onclick=()=>editAdmin(a);toggle.className=a.status==='ACTIVE'?'danger':'gold';toggle.textContent=a.status==='ACTIVE'?'አሰናክል':'አንቃ';toggle.onclick=()=>updateAdmin(a,a.status==='ACTIVE'?'DISABLED':'ACTIVE');td.append(edit,toggle);tr.append(td);$('adminsBody').append(tr)})}
+async function editAdmin(a){const name=prompt('ሙሉ ስም',a.name);if(name===null)return;const phone=prompt('ስልክ',a.phone||'');if(phone===null)return;const password=prompt('አዲስ Password (ባዶ ከሆነ አይቀየርም)');if(password===null)return;try{const r=await call('sa_admin_update',{id:a.id,name:name.trim(),phone:phone.trim(),password});if(!r.success)throw Error(r.message);await loadAdmins()}catch(e){alert(e.message||String(e))}}
+async function updateAdmin(a,status){if(!confirm(a.username+' መለያውን '+status+' ማድረግ ይፈልጋሉ?'))return;try{const r=await call('sa_admin_update',{id:a.id,status});if(!r.success)throw Error(r.message);await loadAdmins()}catch(e){alert(e.message||String(e))}}
+async function refreshState(){const r=await call('sa_system_state'),s=r.state||r;$('sysStatus').textContent=s.status==='OPEN'?'ሲስተሙ ክፍት ነው':'ሲስተሙ ተዘግቷል';$('sysStatus').className='status '+(s.status==='OPEN'?'':'closed');$('sysMeta').textContent=(s.changedBy||'')+' '+(s.reason||'')}
+async function toggleSystem(){const r=await call('sa_system_state'),s=r.state||r,desired=s.status==='OPEN'?'CLOSED':'OPEN',reason=$('sysReason').value.trim();if(reason.length<5){alert('ቢያንስ 5 ቁምፊ ያለው ምክንያት ያስገቡ።');return}if(!confirm('ሲስተሙን '+(desired==='OPEN'?'መክፈት':'መዝጋት')+' እንደሚፈልጉ ሁለተኛ ጊዜ ያረጋግጡ።'))return;const x=await call('sa_system_toggle',{status:desired,reason,confirm:true});if(!x.success){alert(x.message);return}$('sysReason').value='';await refreshState()}
+function buildFilters(){const p=$('filterProgram');p.innerHTML='';addOption(p,'all','ሁሉም');allowed.forEach(d=>addOption(p,d.program,d.program));p.onchange=fillFilterSubs;fillFilterSubs()}
+function fillFilterSubs(){const p=$('filterProgram').value,s=$('filterSubprogram');s.innerHTML='';addOption(s,'all','ሁሉም');const d=allowed.find(x=>x.program===p);(d?d.subprograms:[]).forEach(x=>addOption(s,x,x))}
+function filterPayload(){return {date_from:$('dateFrom').value.trim(),date_to:$('dateTo').value.trim(),q:$('query').value.trim(),program:$('filterProgram').value,subprogram:$('filterSubprogram').value,admin:$('filterAdmin').value.trim()}}
+async function loadRecords(){try{const r=await call('sa_records',filterPayload());if(!r.success)throw Error(r.message);$('recordsBody').innerHTML='';$('todayCount').textContent='የዛሬ መዝገቦች: '+(r.records||[]).filter(x=>x.date===new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Addis_Ababa'})).length;(r.records||[]).slice().reverse().forEach(x=>{const tr=document.createElement('tr');[x.id,x.name,x.date+' '+x.time,x.program+' / '+x.subprogram,x.admin||''].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});const td=document.createElement('td');if(profile.role==='SUPER_ADMIN'){const b=document.createElement('button');b.className='light';b.textContent='አስተካክል';b.onclick=()=>editAttendance(x);td.append(b)}else td.textContent='—';tr.append(td);$('recordsBody').append(tr)});$('recordCount').textContent=' — '+r.count+' መዝገቦች'}catch(e){$('recordCount').textContent=e.message||String(e)}}
+async function editAttendance(x){const date=prompt('ቀን (YYYY-MM-DD)',x.date);if(date===null)return;const time=prompt('ሰዓት',x.time);if(time===null)return;const pg=prompt('ፕሮግራም',x.program);if(pg===null)return;const sub=prompt('ንዑስ ፕሮግራም',x.subprogram);if(sub===null)return;if(!confirm('የመገኘት መዝገቡን ማስተካከል ይፈልጋሉ?'))return;try{const r=await call('sa_attendance_update',{row_number:x.rowNumber,date:date.trim(),time:time.trim(),program:pg.trim(),subprogram:sub.trim()});if(!r.success)throw Error(r.message);await loadRecords();await loadAudit();alert('ተስተካክሏል።')}catch(e){alert(e.message||String(e))}}
+async function exportRecordsCsv(){try{const r=await call('sa_records',filterPayload());if(!r.success)throw Error(r.message);const rows=[['ID','Name','Date','Time','Program','Subprogram','Admin']];(r.records||[]).forEach(x=>rows.push([x.id,x.name,x.date,x.time,x.program,x.subprogram,x.admin]));const csv='\uFEFF'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n'),blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='TSE_Attendance_Export.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);await call('sa_export_log',{format:'CSV',record_count:(r.records||[]).length});await loadAudit()}catch(e){alert(e.message||String(e))}}
+async function loadAudit(){const r=await call('sa_activity_log');if(!r.success)throw Error(r.message);$('auditBody').innerHTML='';(r.logs||[]).forEach(x=>{const tr=document.createElement('tr');[x.timestamp,x.actor,x.action,x.outcome,(x.reason||'')+' '+(x.details||'')].forEach(v=>{const td=document.createElement('td');td.textContent=v||'';tr.append(td)});$('auditBody').append(tr)})}
+async function logout(){try{await call('sa_logout')}catch(e){}token='';profile=null;$('app').classList.add('hidden');$('login').classList.remove('hidden')}
+</script></body></html>
