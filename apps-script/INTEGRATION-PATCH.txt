@@ -1,0 +1,50 @@
+TSE SMART ATTENDANCE — SERVER-SIDE INTEGRATION PATCH
+=================================================
+Apply only to a TEST COPY of the current Apps Script project. Preserve the real ACCESS_KEY, spreadsheet binding and ATTENDANCE_BRIDGE_SECRET.
+
+1. Add SuperAdmin.gs and SuperAdmin.html as separate Apps Script files.
+2. In doGet action switch (after existing ACCESS_KEY validation), add:
+case 'system_state':
+  result = getTsePublicSystemState_();
+  break;
+
+3. Add helpers:
+function getTsePublicSystemState_() {
+  var sh=getSS().getSheetByName(TSE_SA_SYSTEM_SHEET);
+  if(!sh||sh.getLastRow()<2)return {success:true,status:'OPEN',reason:'',changedAt:null,changedBy:'SYSTEM'};
+  var r=sh.getRange(2,1,1,4).getValues()[0];
+  return {success:true,status:String(r[0]||'OPEN'),reason:String(r[1]||''),changedAt:r[2],changedBy:String(r[3]||'')};
+}
+function tseSaUiLogin(credentials) {
+  credentials=credentials||{};
+  return tseSaHandle_({action:'sa_login',username:credentials.username,password:credentials.password});
+}
+function tseSaUiAction(token,action,data) {
+  var body=data&&typeof data==='object'?data:{};
+  body.token=String(token||'');body.action=String(action||'');
+  return tseSaHandle_(body);
+}
+
+4. In doPost, AFTER validating ATTENDANCE_BRIDGE_SECRET, route Super Admin actions:
+var action=String(body.action||'');
+if(action.indexOf('sa_')===0)return tseSaDoPost_(body);
+Reuse an existing action variable if already declared. Do not bypass the bridge-secret validation.
+
+5. In saveRecord(p), inside its existing lock/try, AFTER duplicate-event detection and BEFORE writing a new attendance row, add:
+var controlSheet=ss.getSheetByName(TSE_SA_SYSTEM_SHEET);
+if(controlSheet&&controlSheet.getLastRow()>=2){
+  var controlRow=controlSheet.getRange(2,1,1,4).getValues()[0];
+  if(String(controlRow[0]||'OPEN')==='CLOSED'){
+    var closedAt=controlRow[2] instanceof Date?controlRow[2].getTime():new Date(controlRow[2]).getTime();
+    var queuedMatch=eventId.match(/^TSE-(\\d{13})-/);
+    var queuedAt=queuedMatch?Number(queuedMatch[1]):NaN;
+    if(!isFinite(closedAt)||!isFinite(queuedAt)||queuedAt>closedAt)
+      return {success:false,message:'SYSTEM_CLOSED: New attendance is disabled.'};
+  }
+}
+
+6. The working index.html ACCESS_KEY is a placeholder. Replace it with the exact existing production key before test deployment; do not generate or substitute a new one.
+
+7. Test in this order: run setupTseSuperAdminFromPrompt() once; verify Super Admin login; create Admin and assign program scopes; test Admin scope restrictions and disable; test close/open with second confirmation; test logs; test attendance update; test duplicates; test legacy QR/manual/offline sync and old reports. Deploy only after all tests pass.
+
+LIMITATION: A device that is offline cannot instantly know the server was closed. The server rejects disallowed records on sync. The legacy TSE eventId timestamp is client-generated and is not tamper-proof; strict offline close guarantees require server-issued single-use offline permits. This build does not include PDF/Excel exports or backup/restore UI.
